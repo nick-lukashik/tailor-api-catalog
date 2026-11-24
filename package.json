@@ -1,8 +1,8 @@
 {
-    "name": "nest-starter",
+    "name": "tailor-api-catalog",
     "version": "0.1.0",
     "private": true,
-    "description": "NestJS service starter: HTTP, config, logs, health, metrics, Postgres + Drizzle",
+    "description": "Tailor catalog API: the base of vacancies, their versions, duplicates and search",
     "type": "module",
     "packageManager": "pnpm@12.23.0",
     "engines": {
