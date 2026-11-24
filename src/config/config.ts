@@ -20,3 +20,14 @@ export const dbConfig = registerAs('db', () => ({
     url: env().DATABASE_URL,
     max: env().DATABASE_POOL_MAX,
 }))
+
+export const rabbitConfig = registerAs('rabbit', () => ({
+    url: env().RABBITMQ_URL,
+}))
+
+export const accessConfig = registerAs('access', () => ({
+    mode: env().ACCESS_MODE,
+    jwksUrl: env().ID_JWKS_URL,
+    issuer: env().TOKEN_ISSUER,
+    audience: env().TOKEN_AUDIENCE,
+}))

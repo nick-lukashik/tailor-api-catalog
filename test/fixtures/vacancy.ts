@@ -1,0 +1,155 @@
+import { vacancyParsedV1 } from '../../src/catalog/catalog.events.js'
+import { uuidv7 } from '../../src/common/ids.js'
+import type { Vacancy } from '../../src/vacancy/vacancy-format.js'
+
+/** An invented vacancy in the single format. */
+export const vacancy = (overrides: Partial<Vacancy> = {}): Vacancy => ({
+    formatVersion: 1,
+    promptVersion: 2,
+    kind: 'specific',
+    kindReason: 'One role with concrete requirements.',
+    title: 'Senior Backend Engineer',
+    company: 'Example Labs',
+    companyDescription: 'Example Labs builds tools for logistics teams.',
+    seniority: 'senior',
+    language: 'en',
+    role: 'backend',
+    primaryTech: 'TypeScript',
+    aiRole: false,
+    aiRoleReason: 'A backend role.',
+    aiRequirements: false,
+    location: 'Berlin',
+    remote: 'hybrid',
+    regions: [
+        'EU',
+    ],
+    employmentType: 'full-time',
+    salary: null,
+    requirementItems: [
+        {
+            id: 'R1',
+            text: 'Build the order API in Node.js and PostgreSQL',
+            importance: 'responsibility',
+            categories: [
+                'BE',
+            ],
+            technologies: [
+                'Node.js',
+                'PostgreSQL',
+            ],
+            quote: 'Build the order API in Node.js and Postgres',
+        },
+        {
+            id: 'R2',
+            text: '5+ years of TypeScript in production',
+            importance: 'must',
+            categories: [
+                'BE',
+            ],
+            technologies: [
+                'TypeScript',
+            ],
+            quote: '5+ years of TypeScript in production',
+        },
+    ],
+    skills: [
+        {
+            name: 'TypeScript',
+            required: true,
+            kind: 'technology',
+        },
+        {
+            name: 'PostgreSQL',
+            required: true,
+            kind: 'technology',
+        },
+        {
+            name: 'Distributed systems',
+            required: false,
+            kind: 'keyword',
+        },
+    ],
+    requirements: [
+        '5+ years of TypeScript in production',
+    ],
+    responsibilities: [
+        'Build the order API',
+    ],
+    niceToHave: [],
+    tags: [
+        'logistics',
+        'b2b',
+    ],
+    applyChannels: [
+        {
+            kind: 'form',
+            value: 'The form on the page',
+        },
+    ],
+    summary: 'Example Labs is hiring a senior backend engineer for its order API.',
+    warnings: [],
+    ...overrides,
+})
+
+export const OWNER = '019a5f00-0000-7000-8000-00000000a001'
+
+/** The `parser.vacancy.parsed.v1` event of a raw item, as tailor-api-parser would publish it. */
+export const parsedEvent = (
+    options: {
+        rawId?: string
+        rawRevision?: number
+        url?: string | null
+        addedBy?: string | null
+        vacancy?: Partial<Vacancy>
+        withForm?: boolean
+    } = {},
+) => {
+    const rawId = options.rawId ?? uuidv7()
+    const url = options.url ?? null
+    return vacancyParsedV1.create({
+        aggregateId: rawId,
+        payload: {
+            parseId: uuidv7(),
+            rawId,
+            rawRevision: options.rawRevision ?? 1,
+            source: {
+                sourceId: '019a5f00-0000-7000-8000-0000000000c1',
+                sourceKind: 'manual',
+                addedBy: options.addedBy === undefined ? OWNER : options.addedBy,
+                url,
+                urlKey: url,
+            },
+            versions: {
+                format: 1,
+                prompt: 2,
+                model: 'test-model',
+            },
+            vacancy: vacancy(options.vacancy),
+            applyForm: options.withForm
+                ? {
+                      source: 'greenhouse',
+                      url,
+                      fields: [
+                          {
+                              key: 'resume',
+                              label: 'Resume/CV',
+                              type: 'file',
+                              required: true,
+                          },
+                      ],
+                  }
+                : null,
+            quoteCheck: {
+                total: 3,
+                kept: 2,
+                dropped: [
+                    {
+                        id: 'R3',
+                        text: 'A degree',
+                        quote: 'A degree is required',
+                    },
+                ],
+            },
+        },
+    })
+}
