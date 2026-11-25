@@ -419,6 +419,8 @@ describe('the base of vacancies', () => {
 
         const firstPage = (await get('/api/v1/vacancies?limit=2')).body
         expect(firstPage.items).toHaveLength(2)
+        expect(firstPage.total).toBe(3)
+        expect((await get('/api/v1/vacancies?tags=b2b&limit=1')).body.total).toBe(2)
         expect(firstPage.nextCursor).toEqual(expect.any(String))
         const secondPage = (await get(`/api/v1/vacancies?limit=2&cursor=${firstPage.nextCursor}`)).body
         expect(secondPage.items.map((entry: { id: string }) => entry.id)).toEqual([
@@ -450,6 +452,47 @@ describe('the base of vacancies', () => {
                 count: 1,
             },
         ])
+        expect(facets.kind).toEqual([
+            {
+                value: 'specific',
+                count: 2,
+            },
+            {
+                value: 'general',
+                count: 1,
+            },
+        ])
+        expect(facets.aiRequirements).toEqual([
+            {
+                value: 'false',
+                count: 2,
+            },
+            {
+                value: 'true',
+                count: 1,
+            },
+        ])
+
+        // Facets count within the other filters; a facet's own filter leaves its other values in view.
+        const b2b = (await get('/api/v1/vacancies/facets?tags=b2b&primaryTech=python')).body
+        expect(b2b.total).toBe(1)
+        expect(b2b.primaryTech).toEqual([
+            {
+                value: 'Python',
+                count: 1,
+            },
+            {
+                value: 'TypeScript',
+                count: 1,
+            },
+        ])
+        expect(b2b.kind).toEqual([
+            {
+                value: 'specific',
+                count: 1,
+            },
+        ])
+        expect((await get('/api/v1/vacancies/facets?role=wizard')).status).toBe(400)
     })
 
     it('closes a vacancy, hides it from the default list, announces it, and opens it again', async () => {

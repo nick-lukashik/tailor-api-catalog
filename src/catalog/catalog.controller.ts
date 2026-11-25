@@ -8,8 +8,10 @@ import {
     byRawQuerySchema,
     byRawSchema,
     facetsSchema,
+    type VacancyFilters,
     type VacancyListQuery,
     vacancyCardSchema,
+    vacancyFiltersSchema,
     vacancyListQuerySchema,
     vacancyListSchema,
     vacancySummarySchema,
@@ -50,14 +52,22 @@ export class CatalogController {
 
     @Get('facets')
     @ApiOperation({
-        summary: 'What the open vacancies have: roles, primary technologies, tags and remote modes with counts',
+        summary:
+            'What the vacancies have: kinds, roles, primary technologies, tags, remote modes, locations and AI requirements with counts',
+        description:
+            'Takes the filters of the list. Each facet counts among what the other filters select (its own filter left out); `total` is what every filter selects. `state` is `open` unless given.',
     })
     @ApiOkResponse({
         standardSchema: facetsSchema,
     })
-    @ApiErrors(401, 403)
-    facets() {
-        return this.catalog.facets()
+    @ApiErrors(400, 401, 403)
+    facets(
+        @Query({
+            schema: vacancyFiltersSchema,
+        })
+        query: VacancyFilters,
+    ) {
+        return this.catalog.facets(query)
     }
 
     @Get('by-raw')

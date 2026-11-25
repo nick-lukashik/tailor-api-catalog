@@ -4,7 +4,7 @@ import { DB } from '../common/database/database.js'
 import { applyForms, rawVacancies, vacancies, vacancyVersions } from '../db/schema.js'
 import type { ApplyFormRow, Db, NewVacancy, RawVacancyRow, Tx, VacancyRow, VacancyVersionRow } from '../db/types.js'
 import type { ApplyForm } from '../vacancy/apply-form.js'
-import type { VacancyListQuery } from './catalog.schemas.js'
+import type { VacancyFilters, VacancyListQuery } from './catalog.schemas.js'
 
 type Executor = Db | Tx
 
@@ -186,33 +186,46 @@ export class CatalogRepository {
         return this.db.select().from(rawVacancies).where(inArray(rawVacancies.rawId, rawIds))
     }
 
-    /** One page, newest first; `after` is the id of the last vacancy of the page before. */
-    list(query: VacancyListQuery, after: string | undefined): Promise<VacancyRow[]> {
+    /**
+     * The conditions of the list's filters. `except` leaves one filter out: a
+     * facet counts its own values among what the other filters select, so a
+     * chosen role still shows how many the other roles have.
+     */
+    private filters(query: VacancyFilters, except?: keyof VacancyFilters): SQL[] {
+        const on = (key: keyof VacancyFilters) => key !== except && query[key] !== undefined
         const where: SQL[] = []
         if (query.state !== 'all') where.push(eq(vacancies.state, query.state))
-        if (query.kind) where.push(eq(vacancies.kind, query.kind))
-        if (query.role) where.push(inArray(vacancies.role, query.role))
-        if (query.primaryTech)
+        if (on('kind') && query.kind) where.push(eq(vacancies.kind, query.kind))
+        if (on('role') && query.role) where.push(inArray(vacancies.role, query.role))
+        if (on('primaryTech') && query.primaryTech)
             where.push(
                 inArray(
                     sql`lower(${vacancies.primaryTech})`,
                     query.primaryTech.map(value => value.toLowerCase()),
                 ),
             )
-        if (query.tags)
+        if (on('tags') && query.tags)
             where.push(
                 arrayContains(
                     vacancies.tags,
                     query.tags.map(tag => tag.toLowerCase()),
                 ),
             )
-        if (query.remote) where.push(inArray(vacancies.remote, query.remote))
-        if (query.location) where.push(sql`lower(coalesce(${vacancies.location}, '')) like ${like(query.location)}`)
-        if (query.aiRequirements) where.push(eq(vacancies.aiRequirements, query.aiRequirements === 'true'))
+        if (on('remote') && query.remote) where.push(inArray(vacancies.remote, query.remote))
+        if (on('location') && query.location)
+            where.push(sql`lower(coalesce(${vacancies.location}, '')) like ${like(query.location)}`)
+        if (on('aiRequirements') && query.aiRequirements)
+            where.push(eq(vacancies.aiRequirements, query.aiRequirements === 'true'))
         if (query.duplicates === 'false') where.push(isNull(vacancies.duplicateOf))
         if (query.q)
             for (const word of query.q.split(/\s+/).filter(Boolean).slice(0, 10))
                 where.push(sql`${vacancies.searchText} like ${like(word)}`)
+        return where
+    }
+
+    /** One page, newest first; `after` is the id of the last vacancy of the page before. */
+    list(query: VacancyListQuery, after: string | undefined): Promise<VacancyRow[]> {
+        const where = this.filters(query)
         if (after) where.push(lt(vacancies.id, after))
         return this.db
             .select()
@@ -222,8 +235,22 @@ export class CatalogRepository {
             .limit(query.limit + 1)
     }
 
-    /** How many open vacancies have each value of a column. */
-    private async counts(column: SQL): Promise<
+    /** How many vacancies the filters select, on every page. */
+    async count(query: VacancyFilters): Promise<number> {
+        const [row] = await this.db
+            .select({
+                count: sql<number>`count(*)::int`,
+            })
+            .from(vacancies)
+            .where(and(...this.filters(query)))
+        return row?.count ?? 0
+    }
+
+    /** How many of the vacancies `where` selects have each value of a column, most frequent first. */
+    private async counts(
+        column: SQL,
+        where: SQL[],
+    ): Promise<
         {
             value: string
             count: number
@@ -234,7 +261,7 @@ export class CatalogRepository {
             count: number
         }>(sql`
             select value, count(*)::int as count
-              from (select ${column} as value from vacancies where state = 'open') as v
+              from (select ${column} as value from vacancies where ${and(...where) ?? sql`true`}) as v
              where value is not null
              group by value
              order by count desc, value
@@ -242,22 +269,26 @@ export class CatalogRepository {
         return result.rows
     }
 
-    async facets() {
-        const [roles, primaryTech, tags, remote, total] = await Promise.all([
-            this.counts(sql`role`),
-            this.counts(sql`primary_tech`),
-            this.counts(sql`unnest(tags)`),
-            this.counts(sql`remote`),
-            this.db.execute<{
-                count: number
-            }>(sql`select count(*)::int as count from vacancies where state = 'open'`),
+    async facets(query: VacancyFilters) {
+        const [kind, roles, primaryTech, tags, remote, location, aiRequirements, total] = await Promise.all([
+            this.counts(sql`kind`, this.filters(query, 'kind')),
+            this.counts(sql`role`, this.filters(query, 'role')),
+            this.counts(sql`primary_tech`, this.filters(query, 'primaryTech')),
+            this.counts(sql`unnest(tags)`, this.filters(query, 'tags')),
+            this.counts(sql`remote`, this.filters(query, 'remote')),
+            this.counts(sql`location`, this.filters(query, 'location')),
+            this.counts(sql`ai_requirements::text`, this.filters(query, 'aiRequirements')),
+            this.count(query),
         ])
         return {
+            kind,
             roles,
             primaryTech,
             tags,
             remote,
-            total: total.rows[0]?.count ?? 0,
+            location,
+            aiRequirements,
+            total,
         }
     }
 }

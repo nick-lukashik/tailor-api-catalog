@@ -11,7 +11,7 @@ import { asCurrentFormat } from '../vacancy/upgrade.js'
 import type { Vacancy } from '../vacancy/vacancy-format.js'
 import { vacancyClosedV1, vacancyUpsertedV1 } from './catalog.events.js'
 import { CatalogRepository } from './catalog.repository.js'
-import type { VacancyCard, VacancyListQuery, VacancySummary } from './catalog.schemas.js'
+import type { VacancyCard, VacancyFilters, VacancyListQuery, VacancySummary } from './catalog.schemas.js'
 import { toSummary } from './summary.js'
 
 const cursor = cursorCodec(
@@ -42,11 +42,15 @@ export class CatalogService {
 
     async list(query: VacancyListQuery) {
         const after = query.cursor ? cursor.decode(query.cursor).id : undefined
-        const rows = await this.repository.list(query, after)
+        const [rows, total] = await Promise.all([
+            this.repository.list(query, after),
+            this.repository.count(query),
+        ])
         const page = rows.slice(0, query.limit)
         const last = page.at(-1)
         return {
             items: page.map(toSummary),
+            total,
             nextCursor:
                 rows.length > query.limit && last
                     ? cursor.encode({
@@ -121,8 +125,8 @@ export class CatalogService {
         }
     }
 
-    facets() {
-        return this.repository.facets()
+    facets(query: VacancyFilters) {
+        return this.repository.facets(query)
     }
 
     /** Closes an open vacancy and announces it; closing a closed one changes nothing. */
