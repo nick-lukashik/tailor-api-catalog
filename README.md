@@ -124,6 +124,13 @@ Base `node:26.13.1-trixie-slim`, stages `deps` → `build` and `prod-deps` → `
 
 ## Deploy
 
-Kind **api**, `components/internal` (only the gateway calls it). Secrets `DATABASE_URL`, `RABBITMQ_URL` in `tailor-api-catalog-secrets`. Migrations as the Sync-hook Job `node dist/db/migrate.js`.
+As every api of the platform ([service runtime contract](https://github.com/nick-lukashik/.github/blob/master/docs/service-contract.md), kind **api**): `apps/tailor-api-catalog/prod` in gitops with `components/service`, `components/api` and `components/internal`: no route. Two pods (`maxReplicas: 2`, D-128).
+
+- Image: `build.yml@v1.1.0` with `github-packages: true` (`@nick-lukashik/auth`), `ghcr.io/nick-lukashik/tailor-api-catalog`, deployed by digest; the deploy PR updates the digest.
+- Callers listed in its folder (NetworkPolicy): `tailor-api-gateway`, `tailor-api-tracker`, `tailor-api-generator`. It calls `id-api` (JWKS): each of those lists it.
+- ConfigMap `tailor-api-catalog-config`: `LOG_LEVEL`, `DATABASE_POOL_MAX=3`. Everything else has its production value as the default; `ACCESS_MODE` stays `token`.
+- SealedSecret `tailor-api-catalog-secrets`: `DATABASE_URL`, `RABBITMQ_URL`, `INTERNAL_API_TOKEN` (the tracker's and the generator's `CATALOG_TOKEN`). Sealed by the owner with `scripts/seal-tailor-v1.sh` of infra.
+- Data: database and role `tailor_catalog`; RabbitMQ user `tailor-api-catalog`, exchange `tailor-catalog.events`, queue `tailor-api-catalog.vacancy-parsed`.
+- Migrations: the Sync-hook Job `node dist/db/migrate.js` (wave 0) before the Deployment; the rules of a migration are in "Migrations".
 
 Conventions for agents and people: `AGENTS.md`; library rules: `.claude/rules/`.
