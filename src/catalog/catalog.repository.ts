@@ -34,11 +34,12 @@ export class CatalogRepository {
     }
 
     /** The oldest open vacancy with the same company, title and place. */
-    async findSame(tx: Executor, sameKey: string, exceptId: string): Promise<VacancyRow | undefined> {
+    /** The oldest vacancy with this key that is older than `thanId` and points at no other. */
+    async findSame(tx: Executor, sameKey: string, thanId: string): Promise<VacancyRow | undefined> {
         const [row] = await tx
             .select()
             .from(vacancies)
-            .where(and(eq(vacancies.sameKey, sameKey), ne(vacancies.id, exceptId), isNull(vacancies.duplicateOf)))
+            .where(and(eq(vacancies.sameKey, sameKey), lt(vacancies.id, thanId), isNull(vacancies.duplicateOf)))
             .orderBy(vacancies.id)
             .limit(1)
         return row

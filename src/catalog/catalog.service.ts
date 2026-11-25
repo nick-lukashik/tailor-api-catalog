@@ -7,6 +7,7 @@ import { enqueueEvent } from '../common/messaging/outbox.js'
 import { OutboxRelay } from '../common/messaging/outbox-relay.js'
 import type { Db, VacancyRow, VacancyVersionRow } from '../db/types.js'
 import type { ApplyFormSource } from '../vacancy/apply-form.js'
+import { asCurrentFormat } from '../vacancy/upgrade.js'
 import type { Vacancy } from '../vacancy/vacancy-format.js'
 import { vacancyClosedV1, vacancyUpsertedV1 } from './catalog.events.js'
 import { CatalogRepository } from './catalog.repository.js'
@@ -91,7 +92,7 @@ export class CatalogService {
         if (!current) throw new Error(`vacancy ${id} has no version ${row.version}`)
         return {
             vacancy: toSummary(row),
-            document: current.document,
+            document: asCurrentFormat(current.document),
             source: toVersionRef(current),
             quoteCheck: current.quoteCheck,
             applyForm: form
@@ -112,7 +113,7 @@ export class CatalogService {
         if (!row) throw notFound('Vacancy version')
         return {
             ...toVersionRef(row),
-            document: row.document,
+            document: asCurrentFormat(row.document),
             quoteCheck: row.quoteCheck,
         }
     }

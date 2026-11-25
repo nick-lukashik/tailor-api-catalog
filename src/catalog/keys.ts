@@ -19,21 +19,17 @@ export const companyKey = (company: string) => words(words(company).replace(LEGA
 export const titleKey = (title: string) => words(title.replace(/\((?:[mfwdx]\s*\/\s*)+[mfwdx]\)/gi, ' '))
 
 /**
- * The key of a soft duplicate: company, title and place. Two vacancies with
- * the same key under different links are probably one posting on two boards;
- * they are linked, not merged. Null without a company or a title: nothing to
- * compare by.
+ * The key of a soft duplicate: company and title, the place left out (D-141:
+ * boards write one posting's place differently). Two vacancies with the same
+ * key under different links are probably one posting on two boards; the newer
+ * is linked to the older, never merged. Null without a company or a title:
+ * nothing to compare by.
  */
-export function sameKey(vacancy: Pick<Vacancy, 'company' | 'title' | 'location' | 'remote'>): string | null {
+export function sameKey(vacancy: Pick<Vacancy, 'company' | 'title'>): string | null {
     const company = companyKey(vacancy.company ?? '')
     const title = titleKey(vacancy.title ?? '')
     if (!company || !title) return null
-    return [
-        company,
-        title,
-        words(vacancy.location ?? ''),
-        vacancy.remote,
-    ].join('|')
+    return `${company}|${title}`
 }
 
 /** The text the `q` filter looks in. */
@@ -46,7 +42,11 @@ export function searchText(vacancy: Vacancy): string {
         vacancy.summary,
         vacancy.primaryTech,
         ...vacancy.tags,
-        ...vacancy.skills.map(skill => skill.name),
+        // Both spellings: `Postgres` finds a posting that wrote `PostgreSQL`, and the other way round.
+        ...vacancy.skills.flatMap(skill => [
+            skill.name,
+            skill.canonical,
+        ]),
         ...vacancy.requirementItems.map(item => item.text),
         ...vacancy.regions,
     ]

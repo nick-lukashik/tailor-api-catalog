@@ -40,15 +40,13 @@ describe('keys of a soft duplicate', () => {
         expect(titleKey(title)).toBe(key)
     })
 
-    it('joins company, title, place and the remote mode', () => {
+    it('joins company and title, leaving the place out', () => {
         expect(
             sameKey({
                 company: 'Acme Inc',
                 title: 'Backend Engineer',
-                location: 'Berlin, Germany',
-                remote: 'hybrid',
             }),
-        ).toBe('acme|backend engineer|berlin germany|hybrid')
+        ).toBe('acme|backend engineer')
     })
 
     it('is null without a company or a title', () => {
@@ -56,16 +54,12 @@ describe('keys of a soft duplicate', () => {
             sameKey({
                 company: null,
                 title: 'Backend Engineer',
-                location: null,
-                remote: 'remote',
             }),
         ).toBeNull()
         expect(
             sameKey({
                 company: 'Acme',
                 title: ' ',
-                location: null,
-                remote: 'remote',
             }),
         ).toBeNull()
     })

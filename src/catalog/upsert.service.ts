@@ -34,7 +34,10 @@ const columnsOf = (document: Vacancy) =>
         aiRole: document.aiRole,
         aiRequirements: document.aiRequirements,
         tags: document.tags,
-        technologies: document.skills.filter(skill => skill.kind === 'technology').map(skill => skill.name),
+        // The dictionary's names: the filter and the facets count one technology once, however a posting spells it.
+        technologies: [
+            ...new Set(document.skills.filter(skill => skill.kind === 'technology').map(skill => skill.canonical)),
+        ],
         sameKey: sameKey(document),
         searchText: searchText(document),
     }) satisfies Partial<NewVacancy>
@@ -43,7 +46,9 @@ const columnsOf = (document: Vacancy) =>
  * A parsed vacancy into the base, inside the consumer's transaction:
  * - the raw item already led to a vacancy: a new version of it, if the document changed;
  * - its link is the link of a vacancy the base has: that vacancy (a duplicate), with a new version if the document changed;
- * - else a new vacancy; if an older one has the same company, title and place, the new one points at it (`duplicateOf`).
+ * - else a new vacancy.
+ * A vacancy that points at no other gets `duplicateOf` = the oldest vacancy with the same company and title (D-141),
+ * on creation and on every new version (a new parse can bring the key); a link is never undone or merged.
  * Every case ends with `catalog.vacancy.upserted.v1` in the outbox.
  */
 @Injectable()
@@ -130,9 +135,19 @@ export class UpsertService {
         if (current?.sha256 === documentHash(parsed.vacancy)) return false
         const version = existing.version + 1
         await this.insertVersion(tx, existing.id, version, parsed)
+        const columns = columnsOf(parsed.vacancy)
+        const same =
+            existing.duplicateOf === null && columns.sameKey
+                ? await this.repository.findSame(tx, columns.sameKey, existing.id)
+                : undefined
         await this.repository.updateVacancy(tx, existing.id, {
             version,
-            ...columnsOf(parsed.vacancy),
+            ...columns,
+            ...(same
+                ? {
+                      duplicateOf: same.id,
+                  }
+                : {}),
             // A vacancy that came without a link gets the one a later text brought.
             ...(existing.urlKey === null && parsed.source.urlKey
                 ? {

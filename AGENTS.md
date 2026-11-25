@@ -20,7 +20,7 @@
 - `src/common/`: infrastructure without business logic, from `nest-example`: `http`, `database`, `health`, `metrics`, `logging`, `openapi`, `context`, `messaging` (outbox, inbox, relay, consumers). `ids.ts`: UUID v7 made in code, so nothing needs PostgreSQL 18. Change shared code in `nest-example` first, then copy it here.
 - `src/request-budget.ts`, `src/access/`: copied from `tailor-api-profile` (the per-route budget; `@TailorAccess()`, the open mode, `GET /me`).
 - `src/db/`: Drizzle schema, types, `migrate.ts`; `drizzle/`: SQL migrations and `meta/` (generated).
-- `src/vacancy/`: copies of the parser's `vacancy-format.ts` and `apply-form.ts`; keep them equal.
+- `src/vacancy/`: copies of the parser's `vacancy-format.ts` and `apply-form.ts`; keep them equal. `upgrade.ts` reads a stored document of an older format as today's.
 - `src/catalog/`: `catalog.events.ts` (the consumed and published events), `keys.ts` (soft key, search text), `canonical-json.ts`, `upsert.service.ts`, `vacancy-parsed.consumer.ts`, `catalog.repository.ts`, `catalog.service.ts`, `catalog.controller.ts`, `catalog.schemas.ts`.
 - `test/`: integration tests that publish the parser's event on the bus (`bus.ts`, `fixtures/vacancy.ts`) and read the result over HTTP.
 
@@ -33,7 +33,7 @@
 - Events: declared with `defineEvent` next to their feature, published only with `enqueueEvent(tx, event)` in the transaction of the change, then `relay.kick()`. A consumer's effect and its inbox row commit together (`processOnce`). An event carries ids and versions, or the document a consumer must store; anything else is asked over HTTP from its owner.
 - Degradation: readiness requires Postgres only; RabbitMQ is degradable (the outbox keeps events while it is down).
 - A version is never changed; a new document is a new version, the same document (by hash) is not stored twice in a row.
-- Duplicates by link are one vacancy; duplicates by company, title and place are two vacancies linked by `duplicate_of`, never merged by code.
+- Duplicates by link are one vacancy; duplicates by company and title (place left out, D-141) are two vacancies linked by `duplicate_of`, never merged by code.
 - Migrations: compatible with the code that is running (add → switch → remove, over separate releases), forward only, no long-locking DDL mixed into a feature migration, backfills as batched jobs ("Migrations" in `README.md`).
 - A new environment variable: `src/config/env.ts` → a group in `src/config/config.ts` → `.env.example`. Secrets have no `.default()`.
 - Logs: pino JSON, only `Logger` from `@nestjs/common`; the object first, a constant message. Secrets, tokens and personal data are never logged.

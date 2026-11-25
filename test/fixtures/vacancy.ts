@@ -4,7 +4,7 @@ import type { Vacancy } from '../../src/vacancy/vacancy-format.js'
 
 /** An invented vacancy in the single format. */
 export const vacancy = (overrides: Partial<Vacancy> = {}): Vacancy => ({
-    formatVersion: 1,
+    formatVersion: 2,
     promptVersion: 2,
     kind: 'specific',
     kindReason: 'One role with concrete requirements.',
@@ -55,16 +55,19 @@ export const vacancy = (overrides: Partial<Vacancy> = {}): Vacancy => ({
     skills: [
         {
             name: 'TypeScript',
+            canonical: 'TypeScript',
             required: true,
             kind: 'technology',
         },
         {
-            name: 'PostgreSQL',
+            name: 'Postgres',
+            canonical: 'PostgreSQL',
             required: true,
             kind: 'technology',
         },
         {
             name: 'Distributed systems',
+            canonical: 'Distributed systems',
             required: false,
             kind: 'keyword',
         },
@@ -120,7 +123,7 @@ export const parsedEvent = (
                 urlKey: url,
             },
             versions: {
-                format: 1,
+                format: 2,
                 prompt: 2,
                 model: 'test-model',
             },

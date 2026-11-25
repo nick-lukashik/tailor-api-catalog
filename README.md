@@ -1,6 +1,6 @@
 # tailor-api-catalog
 
-A service of Tailor (a CV per vacancy) that does one thing: it keeps the **base of vacancies**. Every `parser.vacancy.parsed.v1` becomes a vacancy, or a new version of one, or meets one the base already has; vacancies with the same company, title and place under another link are linked as soft duplicates. People find vacancies by kind, role, primary technology, tags, remote mode, location, `aiRequirements` and words, and close or reopen them. One base for everyone: a person's own pool and applications belong to `tailor-api-tracker` (step 1.3).
+A service of Tailor (a CV per vacancy) that does one thing: it keeps the **base of vacancies**. Every `parser.vacancy.parsed.v1` becomes a vacancy, or a new version of one, or meets one the base already has; vacancies with the same company and title under another link are linked as soft duplicates (D-141: the place is left out). People find vacancies by kind, role, primary technology, tags, remote mode, location, `aiRequirements` and words, and close or reopen them. One base for everyone: a person's own pool and applications belong to `tailor-api-tracker` (step 1.3).
 
 Built from [`nest-starter`](https://github.com/nick-lukashik/nest-starter) (`.template-version`) with RabbitMQ (outbox, inbox, consumer) from [`nest-example`](https://github.com/nick-lukashik/nest-example). No pg-boss: a vacancy is stored in the consumer's own transaction.
 
@@ -29,7 +29,11 @@ pnpm verify          # lint + typecheck + build + test (Docker, or TEST_DATABASE
 
 - the raw item already led to a vacancy: a new version of it, if the document changed (SHA-256 of its canonical JSON); outcome `updated`;
 - its link key is the key of a vacancy the base has: that vacancy (a new version if the document changed); outcome `duplicate`;
-- else a new vacancy, outcome `created`; if an older vacancy has the same soft key (company without legal form, title without gender remarks, place, remote mode; `src/catalog/keys.ts`), the new one points at it (`duplicateOf`): linked, not merged.
+- else a new vacancy, outcome `created`.
+
+A vacancy that points at no other gets `duplicateOf` = the oldest older vacancy with the same soft key (company without legal form, title without gender remarks; `src/catalog/keys.ts`), on creation and on every new version: linked, not merged, never unlinked by code.
+
+Documents are in the vacancy format 2 (D-140): a skill has `name` as the posting wrote it and `canonical`, the parser's dictionary name. The `technologies` column and facets use `canonical`; the search text holds both. A stored format-1 document is read as format 2 with `canonical` = `name` (format 1 had only the dictionary's spelling); the version's `formatVersion` still says which format wrote it.
 
 The apply form is stored apart, replaced with every new version that brings one. The raw item's link to its vacancy (`raw_vacancies`) tells the intake screen where each item ended.
 
@@ -59,13 +63,13 @@ The raw text and the full parse report are not here: they belong to sources and 
 
 ## Database
 
-| Table              | What                                                                                                                                                                                                                                                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vacancies`        | a vacancy: state, current version, link and its key (unique), `duplicate_of`, `added_by`, copies of the fields filters need (kind, title, company, role, primary technology, seniority, remote, location, language, AI flags, tags, technologies), the soft key and the search text |
-| `vacancy_versions` | every stored document, never changed: raw id and revision, parse id, format and prompt versions, model, the document, its SHA-256, the quote check                                                                                                                                  |
-| `apply_forms`      | the newest apply form of a vacancy                                                                                                                                                                                                                                                  |
-| `raw_vacancies`    | raw item → vacancy, outcome, version                                                                                                                                                                                                                                                |
-| `outbox`, `inbox`  | the platform's event tables                                                                                                                                                                                                                                                         |
+| Table              | What                                                                                                                                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `vacancies`        | a vacancy: state, current version, link and its key (unique), `duplicate_of`, `added_by`, copies of the fields filters need (kind, title, company, role, primary technology, seniority, remote, location, language, AI flags, tags, technologies by their canonical names), the soft key and the search text |
+| `vacancy_versions` | every stored document, never changed: raw id and revision, parse id, format and prompt versions, model, the document, its SHA-256, the quote check                                                                                                                                                           |
+| `apply_forms`      | the newest apply form of a vacancy                                                                                                                                                                                                                                                                           |
+| `raw_vacancies`    | raw item → vacancy, outcome, version                                                                                                                                                                                                                                                                         |
+| `outbox`, `inbox`  | the platform's event tables                                                                                                                                                                                                                                                                                  |
 
 Search is `LIKE` over a lowercase text column; enough for the base of one person. When it grows, a `pg_trgm` or full-text index is a migration of its own.
 

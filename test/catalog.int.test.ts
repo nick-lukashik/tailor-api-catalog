@@ -222,7 +222,7 @@ describe('the base of vacancies', () => {
         })
     })
 
-    it('links a vacancy with the same company, title and place under another link as a soft duplicate', async () => {
+    it('links a vacancy with the same company and title under another link as a soft duplicate, whatever its place', async () => {
         const first = await deliver(
             parsedEvent({
                 url: 'https://jobs.lever.co/examplelabs/5ac21346-8e0c-4494-8e7a-3eb92ff77902',
@@ -234,6 +234,8 @@ describe('the base of vacancies', () => {
                 vacancy: {
                     company: 'Example Labs, Inc.',
                     title: 'Senior Backend Engineer (m/f/d)',
+                    location: 'Lisbon',
+                    remote: 'hybrid',
                     summary: 'The same role on the company site.',
                 },
             }),
@@ -246,8 +248,7 @@ describe('the base of vacancies', () => {
         const other = await deliver(
             parsedEvent({
                 vacancy: {
-                    title: 'Senior Backend Engineer',
-                    location: 'Lisbon',
+                    title: 'Staff Backend Engineer',
                 },
             }),
         )
@@ -260,12 +261,53 @@ describe('the base of vacancies', () => {
         const copy = (await get(`/api/v1/vacancies/${second.vacancyId}`)).body
         expect(copy.vacancy.duplicateOf).toBe(first.vacancyId)
         expect(copy.duplicates[0].id).toBe(first.vacancyId)
+        // Linked, not merged: each keeps its own document.
+        expect(copy.document.location).toBe('Lisbon')
 
         const withoutDuplicates = (await get('/api/v1/vacancies?duplicates=false')).body.items
         expect(withoutDuplicates.map((entry: { id: string }) => entry.id)).toEqual([
             other.vacancyId,
             first.vacancyId,
         ])
+    })
+
+    it('links a vacancy to an older one when a new parse brings the same company and title', async () => {
+        const older = await deliver(parsedEvent())
+        const firstParse = parsedEvent({
+            vacancy: {
+                title: 'Backend Engineer, Orders',
+            },
+        })
+        const newer = await deliver(firstParse)
+        expect(newer.similarTo).toBeNull()
+        const again = parsedEvent({
+            rawId: firstParse.payload.rawId,
+            url: firstParse.payload.source.url,
+        })
+        await deliver(again, {
+            version: 2,
+        })
+        const card = (await get(`/api/v1/vacancies/${newer.vacancyId}`)).body
+        expect(card.vacancy.duplicateOf).toBe(older.vacancyId)
+        // The older one never points at the newer.
+        expect((await get(`/api/v1/vacancies/${older.vacancyId}`)).body.vacancy.duplicateOf).toBeNull()
+    })
+
+    it('counts a technology by its dictionary name and finds it by either spelling', async () => {
+        const link = await deliver(parsedEvent())
+        expect((await get(`/api/v1/vacancies/${link.vacancyId}`)).body.vacancy.technologies).toEqual([
+            'TypeScript',
+            'PostgreSQL',
+        ])
+        for (const q of [
+            'postgres',
+            'postgresql',
+        ])
+            expect((await get(`/api/v1/vacancies?q=${q}`)).body.items.map((entry: { id: string }) => entry.id)).toEqual(
+                [
+                    link.vacancyId,
+                ],
+            )
     })
 
     it('filters, searches and pages the list', async () => {
