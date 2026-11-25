@@ -34,7 +34,7 @@ pnpm verify          # lint + typecheck + build + test (Docker, or TEST_DATABASE
 
 A vacancy that points at no other gets `duplicateOf` = the oldest older vacancy with the same soft key (company without legal form, title without gender remarks; `src/catalog/keys.ts`), on creation and on every new version: linked, not merged, never unlinked by code.
 
-Documents are in the vacancy format 2 (D-140): a skill has `name` as the posting wrote it and `canonical`, the parser's dictionary name. The `technologies` column and facets use `canonical`; the search text holds both. A stored format-1 document is read as format 2 with `canonical` = `name` (format 1 had only the dictionary's spelling); the version's `formatVersion` still says which format wrote it.
+Documents are in the vacancy format 3 (D-140, D-145): a skill has `name` as the posting wrote it, `canonical` (the parser's dictionary name) and `oneOf`, the group of alternatives it belongs to. The `technologies` column and facets use `canonical`; the search text holds both. A stored older document is read as format 3: `canonical` = `name` for format 1 (it had only the dictionary's spelling), `oneOf: null` for formats 1 and 2; the version's `formatVersion` still says which format wrote it.
 
 The apply form is stored apart, replaced with every new version that brings one. The raw item's link to its vacancy (`raw_vacancies`) tells the intake screen where each item ended.
 

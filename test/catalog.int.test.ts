@@ -140,6 +140,7 @@ describe('the base of vacancies', () => {
             canonical: 'PostgreSQL',
             required: true,
             kind: 'technology',
+            oneOf: null,
         })
         expect((await t.http().get(path)).status).toBe(401)
         expect((await (await t.as()).get(path)).status).toBe(401)
