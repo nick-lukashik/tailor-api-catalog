@@ -7,6 +7,7 @@ import { inject } from 'vitest'
 import { TAILOR_ROLE } from '../src/access/access.guard.js'
 import { configureApp } from '../src/app.setup.js'
 import { CATALOG_PRODUCER } from '../src/catalog/catalog.events.js'
+import { vacancyParsedQueue } from '../src/catalog/vacancy-parsed.consumer.js'
 import { DB } from '../src/common/database/database.js'
 import { Metrics } from '../src/common/metrics/metrics.js'
 import { env } from '../src/config/env.js'
@@ -30,6 +31,9 @@ export type TestApp = Awaited<ReturnType<typeof startApp>>
 export async function startApp(overrides: Record<string, string | undefined> = {}) {
     const identity = await startIdentity()
     const bus = await connectBus(inject('rabbitmqUrl'))
+    await bus.purge([
+        vacancyParsedQueue.name,
+    ])
     const events = await bus.listen(CATALOG_PRODUCER)
     Object.assign(process.env, {
         NODE_ENV: 'test',
