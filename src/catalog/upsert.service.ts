@@ -8,6 +8,7 @@ import { documentHash } from './canonical-json.js'
 import { type vacancyParsedV1, vacancyUpsertedV1 } from './catalog.events.js'
 import { CatalogRepository } from './catalog.repository.js'
 import { sameKey, searchText } from './keys.js'
+import { toSummary } from './summary.js'
 
 type Parsed = z.output<typeof vacancyParsedV1.schema>['payload']
 
@@ -95,6 +96,8 @@ export class UpsertService {
             version: result.version,
             addedBy: source.addedBy,
         })
+        const current = await this.repository.lockVacancy(tx, result.vacancyId)
+        if (!current) throw new Error(`vacancy ${result.vacancyId} is gone`)
         await enqueueEvent(
             tx,
             vacancyUpsertedV1.create({
@@ -105,6 +108,7 @@ export class UpsertService {
                     outcome: result.outcome,
                     rawId: parsed.rawId,
                     addedBy: source.addedBy,
+                    vacancy: toSummary(current),
                 },
             }),
         )

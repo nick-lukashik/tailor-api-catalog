@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { defineEvent } from '../common/messaging/event.js'
 import { applyFormSchema } from '../vacancy/apply-form.js'
 import { vacancySchema } from '../vacancy/vacancy-format.js'
+import { vacancySummarySchema } from './catalog.schemas.js'
 
 /** The producer name of this service's events: exchange `tailor-catalog.events`. */
 export const CATALOG_PRODUCER = 'tailor-catalog'
@@ -58,7 +59,8 @@ export const upsertOutcomes = [
 
 /**
  * Public contract: a raw item became a vacancy of the base, or met one that
- * was there. Ids and versions only; the document is asked from this service.
+ * was there. Ids, versions and the vacancy's summary (what a list shows, so a
+ * consumer can keep a copy); the document is asked from this service.
  */
 export const vacancyUpsertedV1 = defineEvent(
     'catalog.vacancy.upserted.v1',
@@ -72,6 +74,8 @@ export const vacancyUpsertedV1 = defineEvent(
         rawId: z.uuid().nullable(),
         /** The person who added it, if a person did. */
         addedBy: z.uuid().nullable(),
+        /** The vacancy as it is now (added in step 1.3; consumers of older events must not rely on it). */
+        vacancy: vacancySummarySchema,
     }),
 )
 
@@ -81,5 +85,7 @@ export const vacancyClosedV1 = defineEvent(
     CATALOG_PRODUCER,
     z.object({
         vacancyId: z.uuid(),
+        /** The vacancy as it is now (added in step 1.3). */
+        vacancy: vacancySummarySchema,
     }),
 )

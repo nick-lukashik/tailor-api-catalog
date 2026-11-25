@@ -12,37 +12,13 @@ import type { Vacancy } from '../vacancy/vacancy-format.js'
 import { vacancyClosedV1, vacancyUpsertedV1 } from './catalog.events.js'
 import { CatalogRepository } from './catalog.repository.js'
 import type { VacancyCard, VacancyListQuery, VacancySummary } from './catalog.schemas.js'
+import { toSummary } from './summary.js'
 
 const cursor = cursorCodec(
     z.object({
         id: z.uuid(),
     }),
 )
-
-export const toSummary = (row: VacancyRow): VacancySummary => ({
-    id: row.id,
-    state: row.state as VacancySummary['state'],
-    version: row.version,
-    url: row.url,
-    duplicateOf: row.duplicateOf,
-    kind: row.kind as Vacancy['kind'],
-    title: row.title,
-    company: row.company,
-    role: row.role as Vacancy['role'],
-    primaryTech: row.primaryTech,
-    seniority: row.seniority,
-    remote: row.remote as Vacancy['remote'],
-    location: row.location,
-    language: row.language,
-    aiRole: row.aiRole,
-    aiRequirements: row.aiRequirements,
-    tags: row.tags,
-    technologies: row.technologies,
-    sourceKind: row.sourceKind,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    closedAt: row.closedAt?.toISOString() ?? null,
-})
 
 const toVersionRef = (row: Omit<VacancyVersionRow, 'document' | 'quoteCheck'>) => ({
     version: row.version,
@@ -165,6 +141,7 @@ export class CatalogService {
                     aggregateId: id,
                     payload: {
                         vacancyId: id,
+                        vacancy: toSummary(closed),
                     },
                 }),
             )
@@ -194,6 +171,7 @@ export class CatalogService {
                         outcome: 'reopened',
                         rawId: null,
                         addedBy: null,
+                        vacancy: toSummary(opened),
                     },
                 }),
             )

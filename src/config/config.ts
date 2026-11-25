@@ -31,3 +31,7 @@ export const accessConfig = registerAs('access', () => ({
     issuer: env().TOKEN_ISSUER,
     audience: env().TOKEN_AUDIENCE,
 }))
+
+export const internalConfig = registerAs('internal', () => ({
+    token: env().INTERNAL_API_TOKEN,
+}))

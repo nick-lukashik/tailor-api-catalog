@@ -18,6 +18,9 @@ import { AUDIENCE, ISSUER, startIdentity } from './identity.js'
 /** The person every test acts as unless it says otherwise. */
 export const OWNER = '019a5f00-0000-7000-8000-00000000a001'
 
+/** The service token of `/api/v1/internal/*` in tests. */
+export const INTERNAL_TOKEN = 'test-internal-token-0123456789abcdef'
+
 export type TestApp = Awaited<ReturnType<typeof startApp>>
 
 /**
@@ -46,6 +49,7 @@ export async function startApp(overrides: Record<string, string | undefined> = {
         ID_JWKS_URL: identity.jwksUrl,
         TOKEN_ISSUER: ISSUER,
         TOKEN_AUDIENCE: AUDIENCE,
+        INTERNAL_API_TOKEN: INTERNAL_TOKEN,
     })
     for (const [name, value] of Object.entries(overrides)) {
         if (value === undefined) delete process.env[name]

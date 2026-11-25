@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { CatalogController } from './catalog.controller.js'
 import { CatalogRepository } from './catalog.repository.js'
 import { CatalogService } from './catalog.service.js'
+import { InternalCatalogController } from './internal.controller.js'
 import { UpsertService } from './upsert.service.js'
 import { VacancyParsedConsumer } from './vacancy-parsed.consumer.js'
 
@@ -9,6 +10,7 @@ import { VacancyParsedConsumer } from './vacancy-parsed.consumer.js'
 @Module({
     controllers: [
         CatalogController,
+        InternalCatalogController,
     ],
     providers: [
         CatalogRepository,

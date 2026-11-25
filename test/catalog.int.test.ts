@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { uuidv7 } from '../src/common/ids.js'
 import { OWNER, parsedEvent } from './fixtures/vacancy.js'
-import { eventually, startApp, type TestApp } from './harness.js'
+import { eventually, INTERNAL_TOKEN, startApp, type TestApp } from './harness.js'
 
 type Link = {
     rawId: string
@@ -123,8 +123,30 @@ describe('the base of vacancies', () => {
                 version: 1,
                 rawId: event.payload.rawId,
                 addedBy: OWNER,
+                // The summary travels with the event, so a consumer keeps its copy without asking.
+                vacancy: card.vacancy,
             },
         })
+    })
+
+    it('gives the card to another service with the service token, and nothing without it', async () => {
+        const link = await deliver(parsedEvent())
+        const path = `/api/v1/internal/vacancies/${link.vacancyId}`
+        const card = await t.http().get(path).set('authorization', `Bearer ${INTERNAL_TOKEN}`)
+        expect(card.status).toBe(200)
+        expect(card.body.vacancy.id).toBe(link.vacancyId)
+        expect(card.body.document.skills[1]).toEqual({
+            name: 'Postgres',
+            canonical: 'PostgreSQL',
+            required: true,
+            kind: 'technology',
+        })
+        expect((await t.http().get(path)).status).toBe(401)
+        expect((await (await t.as()).get(path)).status).toBe(401)
+        expect(
+            (await t.http().get('/api/v1/internal/vacancies/7').set('authorization', `Bearer ${INTERNAL_TOKEN}`))
+                .status,
+        ).toBe(404)
     })
 
     it('handles a redelivered event once', async () => {

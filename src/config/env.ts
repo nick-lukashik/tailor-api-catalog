@@ -25,6 +25,10 @@ export const envSchema = baseEnvSchema
         ID_JWKS_URL: z.url().default('http://id-api.prod.svc/.well-known/jwks.json'),
         TOKEN_ISSUER: z.url().default('https://id.nick-lukashik.com'),
         TOKEN_AUDIENCE: z.string().min(1).default('nick-lukashik'),
+        /** The token other services call `/api/v1/internal/*` with (tailor-api-tracker, tailor-api-generator). */
+        INTERNAL_API_TOKEN: z.string().min(32, {
+            error: 'at least 32 characters',
+        }),
     })
     .refine(value => !(value.ACCESS_MODE === 'open' && value.NODE_ENV === 'production'), {
         error: 'ACCESS_MODE=open is for local stands and tests only, never in production',

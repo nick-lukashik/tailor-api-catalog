@@ -17,11 +17,12 @@ pnpm verify          # lint + typecheck + build + test (Docker, or TEST_DATABASE
 
 ## Environment
 
-| Variable                                                                                                | Default                 | What                                             |
-| ------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------ |
-| `DATABASE_URL`, `RABBITMQ_URL`                                                                          | none (secrets)          | this service's Postgres, the platform's RabbitMQ |
-| `ACCESS_MODE`, `ID_JWKS_URL`, `TOKEN_ISSUER`, `TOKEN_AUDIENCE`                                          | `token`, the platform's | as in tailor-api-profile                         |
-| `NODE_ENV`, `PORT`, `LOG_LEVEL`, `APP_VERSION`, `METRICS_PORT`, `TRUST_PROXY_HOPS`, `SHUTDOWN_DELAY_MS` | as in nest-starter      | `PORT` 4004 locally                              |
+| Variable                                                                                                | Default                 | What                                                                                                        |
+| ------------------------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `RABBITMQ_URL`                                                                          | none (secrets)          | this service's Postgres, the platform's RabbitMQ                                                            |
+| `ACCESS_MODE`, `ID_JWKS_URL`, `TOKEN_ISSUER`, `TOKEN_AUDIENCE`                                          | `token`, the platform's | as in tailor-api-profile                                                                                    |
+| `INTERNAL_API_TOKEN`                                                                                    | required                | the token tailor-api-tracker and tailor-api-generator send to `/api/v1/internal/*` (at least 32 characters) |
+| `NODE_ENV`, `PORT`, `LOG_LEVEL`, `APP_VERSION`, `METRICS_PORT`, `TRUST_PROXY_HOPS`, `SHUTDOWN_DELAY_MS` | as in nest-starter      | `PORT` 4004 locally                                                                                         |
 
 ## How a parsed vacancy enters the base
 
@@ -46,6 +47,7 @@ Every route needs the `tailor` role. The web reaches them through `tailor-api-ga
 | `GET /api/v1/vacancies`                                   | newest first, `limit` (1–100, 30) and `cursor`; filters `state` (`open` default, `closed`, `all`), `kind`, `role` (comma: any), `primaryTech` (comma: any, case ignored), `tags` (comma: all), `remote` (comma: any), `location` (a part), `aiRequirements`, `duplicates=false`, `q` (every word in title, company, summary, skills, tags, requirements) |
 | `GET /api/v1/vacancies/facets`                            | roles, primary technologies, tags and remote modes of the open vacancies with counts                                                                                                                                                                                                                                                                     |
 | `GET /api/v1/vacancies/by-raw?rawIds=a,b`                 | which vacancy each raw item became, its outcome and a soft duplicate                                                                                                                                                                                                                                                                                     |
+| `GET /api/v1/internal/vacancies/:id`                      | the card, for other services with the service token (`Authorization: Bearer <INTERNAL_API_TOKEN>`)                                                                                                                                                                                                                                                       |
 | `GET /api/v1/vacancies/:id`                               | the card: the row, the current document (`requirementItems` is the requirement table: text, importance, categories, technologies, quote), the source (raw id and revision, parse id, versions, model), the quote check, the apply form, versions, linked duplicates                                                                                      |
 | `GET /api/v1/vacancies/:id/versions/:version`             | one stored version with its document                                                                                                                                                                                                                                                                                                                     |
 | `POST /api/v1/vacancies/:id/close`, `.../reopen`          | closes (announced; closing twice announces once) or opens again                                                                                                                                                                                                                                                                                          |
@@ -55,11 +57,11 @@ The raw text and the full parse report are not here: they belong to sources and 
 
 ## Events
 
-| Type                          | Direction                                            | Payload                                                                                                                               |
-| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `parser.vacancy.parsed.v1`    | consumed (queue `tailor-api-catalog.vacancy-parsed`) | the parser's: ids, source, versions, the vacancy, the apply form, the quote check. An event off the contract goes to the dead letters |
-| `catalog.vacancy.upserted.v1` | published (exchange `tailor-catalog.events`)         | `{ vacancyId, version, outcome: created \| updated \| duplicate \| reopened, rawId, addedBy }`                                        |
-| `catalog.vacancy.closed.v1`   | published                                            | `{ vacancyId }`                                                                                                                       |
+| Type                          | Direction                                            | Payload                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parser.vacancy.parsed.v1`    | consumed (queue `tailor-api-catalog.vacancy-parsed`) | the parser's: ids, source, versions, the vacancy, the apply form, the quote check. An event off the contract goes to the dead letters                       |
+| `catalog.vacancy.upserted.v1` | published (exchange `tailor-catalog.events`)         | `{ vacancyId, version, outcome: created \| updated \| duplicate \| reopened, rawId, addedBy, vacancy }` (`vacancy`: the summary a list shows, as it is now) |
+| `catalog.vacancy.closed.v1`   | published                                            | `{ vacancyId, vacancy }`                                                                                                                                    |
 
 ## Database
 
