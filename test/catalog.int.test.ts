@@ -95,6 +95,7 @@ describe('the base of vacancies', () => {
                 'PostgreSQL',
             ],
             quote: 'Build the order API in Node.js and Postgres',
+            families: [],
         })
         expect(card.source).toMatchObject({
             version: 1,
@@ -141,6 +142,7 @@ describe('the base of vacancies', () => {
             required: true,
             kind: 'technology',
             oneOf: null,
+            family: null,
         })
         expect((await t.http().get(path)).status).toBe(401)
         expect((await (await t.as()).get(path)).status).toBe(401)
