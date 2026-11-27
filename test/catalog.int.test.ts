@@ -102,7 +102,7 @@ describe('the base of vacancies', () => {
             rawId: event.payload.rawId,
             rawRevision: 1,
             parseId: event.payload.parseId,
-            promptVersion: 2,
+            promptVersion: 4,
             model: 'test-model',
         })
         expect(card.quoteCheck).toEqual(event.payload.quoteCheck)
@@ -136,6 +136,12 @@ describe('the base of vacancies', () => {
         const card = await t.http().get(path).set('authorization', `Bearer ${INTERNAL_TOKEN}`)
         expect(card.status).toBe(200)
         expect(card.body.vacancy.id).toBe(link.vacancyId)
+        // Parsed by the parser's current versions: not stale (D-175).
+        expect(card.body.parse).toEqual({
+            promptVersion: 4,
+            formatVersion: 4,
+            stale: false,
+        })
         expect(card.body.document.skills[1]).toEqual({
             name: 'Postgres',
             canonical: 'PostgreSQL',
@@ -544,5 +550,22 @@ describe('the base of vacancies', () => {
         const link = await deliver(parsedEvent())
         expect(link.outcome).toBe('created')
         expect((await get(`/api/v1/vacancies/by-raw?rawIds=${broken.payload.rawId}`)).body.items).toEqual([])
+    })
+
+    it('marks the parse stale when the parser makes a newer prompt, and reparses nothing by itself (D-175)', async () => {
+        const link = await deliver(
+            parsedEvent({
+                prompt: 3,
+            }),
+        )
+        const path = `/api/v1/internal/vacancies/${link.vacancyId}`
+        const card = await t.http().get(path).set('authorization', `Bearer ${INTERNAL_TOKEN}`)
+        expect(card.body.parse).toEqual({
+            promptVersion: 3,
+            formatVersion: 4,
+            stale: true,
+        })
+        // Still one version: the catalog only says so.
+        expect(card.body.versions).toHaveLength(1)
     })
 })
