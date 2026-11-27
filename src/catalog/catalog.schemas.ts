@@ -1,6 +1,18 @@
 import { z } from 'zod'
-import { applyFieldSchema, applyFormSources } from '../vacancy/apply-form.js'
-import { remoteModes, roles, vacancyKinds, vacancySchema } from '../vacancy/vacancy-format.js'
+import { applyFormSources, remoteModes, roles, type Vacancy, vacancyKinds } from '../contracts/upstream.js'
+
+/**
+ * Placeholders for the parser's components (`Vacancy`, `ApplyField`): the
+ * document of this service takes the parser's own in their place
+ * (`withUpstreamComponents`), so a consumer gets them typed.
+ */
+const upstreamPlaceholder = (id: string) =>
+    z.looseObject({}).meta({
+        id,
+        description: `tailor-api-parser's ${id}`,
+    })
+const vacancyDocumentSchema = upstreamPlaceholder('Vacancy')
+const applyFieldSchema = upstreamPlaceholder('ApplyField')
 
 /** The API contract of the catalog; OpenAPI is generated from these schemas. */
 
@@ -159,7 +171,7 @@ export const vacancyCardSchema = z
     .object({
         vacancy: vacancySummarySchema,
         /** The current version in the single format; `requirementItems` is the requirement table. */
-        document: vacancySchema,
+        document: vacancyDocumentSchema,
         /** Where the current version came from. */
         source: vacancyVersionRefSchema,
         quoteCheck: quoteCheckSchema,
@@ -172,11 +184,18 @@ export const vacancyCardSchema = z
     .meta({
         id: 'VacancyCard',
     })
-export type VacancyCard = z.infer<typeof vacancyCardSchema>
+export type VacancyCard = Omit<z.infer<typeof vacancyCardSchema>, 'document' | 'applyForm'> & {
+    document: Vacancy
+    applyForm:
+        | (Omit<z.infer<typeof catalogApplyFormSchema>, 'fields'> & {
+              fields: unknown[]
+          })
+        | null
+}
 
 export const vacancyVersionSchema = vacancyVersionRefSchema
     .extend({
-        document: vacancySchema,
+        document: vacancyDocumentSchema,
         quoteCheck: quoteCheckSchema,
     })
     .meta({

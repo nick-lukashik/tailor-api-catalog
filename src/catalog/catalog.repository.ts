@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { and, arrayContains, desc, eq, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-orm'
 import { DB } from '../common/database/database.js'
+import type { ApplyForm } from '../contracts/upstream.js'
 import { applyForms, rawVacancies, vacancies, vacancyVersions } from '../db/schema.js'
 import type { ApplyFormRow, Db, NewVacancy, RawVacancyRow, Tx, VacancyRow, VacancyVersionRow } from '../db/types.js'
-import type { ApplyForm } from '../vacancy/apply-form.js'
 import type { VacancyFilters, VacancyListQuery } from './catalog.schemas.js'
 
 type Executor = Db | Tx

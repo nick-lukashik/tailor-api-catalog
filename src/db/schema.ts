@@ -12,8 +12,7 @@ import {
     uniqueIndex,
     uuid,
 } from 'drizzle-orm/pg-core'
-import type { ApplyField } from '../vacancy/apply-form.js'
-import type { Vacancy } from '../vacancy/vacancy-format.js'
+import type { ApplyField, Vacancy } from '../contracts/upstream.js'
 
 // Platform tables every service with events carries: outbox and inbox.
 export { inbox, outbox } from '../common/messaging/outbox.schema.js'

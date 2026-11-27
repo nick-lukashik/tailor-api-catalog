@@ -1,6 +1,6 @@
 import { vacancyParsedV1 } from '../../src/catalog/catalog.events.js'
 import { uuidv7 } from '../../src/common/ids.js'
-import type { Vacancy } from '../../src/vacancy/vacancy-format.js'
+import type { Vacancy } from '../../src/contracts/upstream.js'
 
 /** An invented vacancy in the single format. */
 export const vacancy = (overrides: Partial<Vacancy> = {}): Vacancy => ({

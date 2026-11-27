@@ -1,5 +1,5 @@
 import { applyDecorators, type INestApplication } from '@nestjs/common'
-import { ApiResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { ApiResponse, DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger'
 import { errorBodySchema } from '../http/app-error.js'
 
 const descriptions: Record<number, string> = {
@@ -33,6 +33,21 @@ export const ApiErrors = (...statuses: (400 | 401 | 403 | 404 | 409 | 413 | 422 
         ),
     )
 
+/** The OpenAPI document of the app's routes (the prefix and versioning set before). */
+export function createOpenApiDocument(
+    app: INestApplication,
+    options: {
+        title: string
+        version: string
+        /** The service's own additions to the generated document (an upstream's components). */
+        extend?: (document: OpenAPIObject) => OpenAPIObject
+    },
+) {
+    const config = new DocumentBuilder().setTitle(options.title).setVersion(options.version).addBearerAuth().build()
+    const document = SwaggerModule.createDocument(app, config)
+    return options.extend ? options.extend(document) : document
+}
+
 /**
  * OpenAPI generated from the Zod schemas on the routes: JSON at
  * `/openapi.json` always, Swagger UI at `/docs` only when `ui` is true.
@@ -43,10 +58,10 @@ export function setupOpenApi(
         title: string
         version: string
         ui: boolean
+        extend?: (document: OpenAPIObject) => OpenAPIObject
     },
 ) {
-    const config = new DocumentBuilder().setTitle(options.title).setVersion(options.version).addBearerAuth().build()
-    const document = SwaggerModule.createDocument(app, config)
+    const document = createOpenApiDocument(app, options)
     SwaggerModule.setup('docs', app, document, {
         ui: options.ui,
         raw: [

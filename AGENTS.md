@@ -11,6 +11,8 @@
 - `pnpm test:unit` (no Docker), `pnpm test:int` (Postgres and RabbitMQ in Testcontainers, or the ones at `TEST_DATABASE_URL` and `TEST_RABBITMQ_URL`; tables are truncated and the consumer's queues purged). Tests only through `vitest run`, never watch.
 - `pnpm db:generate --name <what_it_changes>`: an SQL migration from `src/db/schema.ts`; read the generated SQL.
 - `pnpm messaging:replay-dlq <queue> [--limit N]`: dead letters back to their queue.
+- `pnpm openapi:write`: writes `openapi.json` (the contract other services copy) from the code, with no database or broker; a unit test fails while the committed file differs (D-180). Run it after any change to a route or a schema of the API.
+- `pnpm contracts:pull`: the parser's OpenAPI snapshot and its generated types (see Structure); commit both, then `pnpm openapi:write`.
 - `pnpm format`: Biome with fixes.
 
 ## Structure
@@ -20,7 +22,8 @@
 - `src/common/`: infrastructure without business logic, from `nest-example`: `http`, `database`, `health`, `metrics`, `logging`, `openapi`, `context`, `messaging` (outbox, inbox, relay, consumers). `ids.ts`: UUID v7 made in code, so nothing needs PostgreSQL 18. Change shared code in `nest-example` first, then copy it here.
 - `src/request-budget.ts`, `src/access/`: copied from `tailor-api-profile` (the per-route budget; `@TailorAccess()`, the open mode, `GET /me`).
 - `src/db/`: Drizzle schema, types, `migrate.ts`; `drizzle/`: SQL migrations and `meta/` (generated).
-- `src/vacancy/`: copies of the parser's `vacancy-format.ts` and `apply-form.ts`; keep them equal. `upgrade.ts` reads a stored document of an older format as today's.
+- `src/vacancy/upgrade.ts`: reads a stored document of an older format as today's.
+- `contracts/parser.openapi.json` and `src/contracts/parser.d.ts`: the parser's contract, copied and typed by `pnpm contracts:pull` (from `../tailor-api-parser/openapi.json` or `$CONTRACT_PARSER_URL`); never edited by hand, no copy of its schemas anywhere else (D-180). `src/contracts/upstream.ts`: the types, the enums the filters check, the narrow run-time check of the fields this service reads, and the parser's components in this service's own document.
 - `src/catalog/`: `catalog.events.ts` (the consumed and published events), `keys.ts` (soft key, search text), `canonical-json.ts`, `upsert.service.ts`, `vacancy-parsed.consumer.ts`, `catalog.repository.ts`, `catalog.service.ts`, `catalog.controller.ts`, `catalog.schemas.ts`.
 - `test/`: integration tests that publish the parser's event on the bus (`bus.ts`, `fixtures/vacancy.ts`) and read the result over HTTP.
 

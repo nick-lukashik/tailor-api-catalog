@@ -1,8 +1,54 @@
 import { z } from 'zod'
 import { defineEvent } from '../common/messaging/event.js'
-import { applyFormSchema } from '../vacancy/apply-form.js'
-import { vacancySchema } from '../vacancy/vacancy-format.js'
+import type { ApplyForm, Vacancy } from '../contracts/upstream.js'
 import { vacancySummarySchema } from './catalog.schemas.js'
+
+const text = z.string()
+const maybe = z.string().nullable()
+
+/**
+ * The fields of the parser's vacancy this service reads for its columns, keys
+ * and search text, checked at run time; the rest is stored as it came, typed
+ * by the parser's contract (`contracts/parser.openapi.json`).
+ */
+const parsedVacancySchema = z.looseObject({
+    formatVersion: z.number().int(),
+    promptVersion: z.number().int(),
+    kind: text,
+    title: maybe,
+    company: maybe,
+    companyDescription: maybe,
+    role: text,
+    primaryTech: maybe,
+    seniority: maybe,
+    remote: text,
+    location: maybe,
+    language: maybe,
+    aiRole: z.boolean(),
+    aiRequirements: z.boolean(),
+    summary: text,
+    tags: z.array(text),
+    regions: z.array(text),
+    skills: z.array(
+        z.looseObject({
+            name: text,
+            canonical: text,
+            kind: text,
+        }),
+    ),
+    requirementItems: z.array(
+        z.looseObject({
+            text,
+        }),
+    ),
+}) as unknown as z.ZodType<Vacancy>
+
+/** The fields of the parser's apply form this service stores. */
+const parsedApplyFormSchema = z.looseObject({
+    source: text,
+    url: maybe,
+    fields: z.array(z.looseObject({})),
+}) as unknown as z.ZodType<ApplyForm>
 
 /** The producer name of this service's events: exchange `tailor-catalog.events`. */
 export const CATALOG_PRODUCER = 'tailor-catalog'
@@ -30,8 +76,8 @@ export const vacancyParsedV1 = defineEvent(
             prompt: z.number().int(),
             model: z.string(),
         }),
-        vacancy: vacancySchema,
-        applyForm: applyFormSchema.nullable(),
+        vacancy: parsedVacancySchema,
+        applyForm: parsedApplyFormSchema.nullable(),
         quoteCheck: z.object({
             total: z.number().int(),
             kept: z.number().int(),

@@ -1,4 +1,4 @@
-import type { Vacancy } from '../vacancy/vacancy-format.js'
+import type { Vacancy } from '../contracts/upstream.js'
 
 const LEGAL_FORMS =
     /\b(inc|incorporated|llc|ltd|limited|gmbh|ag|sa|sas|bv|plc|corp|corporation|co|company|oy|ab|as|pte)\b/g

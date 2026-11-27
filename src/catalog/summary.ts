@@ -1,5 +1,5 @@
+import type { Vacancy } from '../contracts/upstream.js'
 import type { VacancyRow } from '../db/types.js'
-import type { Vacancy } from '../vacancy/vacancy-format.js'
 import type { VacancySummary } from './catalog.schemas.js'
 
 /** A row of `vacancies` as the API and the events show it. */

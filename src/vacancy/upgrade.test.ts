@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { Vacancy } from '../contracts/upstream.js'
 import { asCurrentFormat } from './upgrade.js'
-import type { Vacancy } from './vacancy-format.js'
 
 const base = {
     formatVersion: 1,
