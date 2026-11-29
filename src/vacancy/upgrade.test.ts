@@ -4,6 +4,7 @@ import type { Vacancy } from './vacancy-format.js'
 
 const base = {
     formatVersion: 1,
+    requirementItems: [],
     skills: [
         {
             name: 'PostgreSQL',
@@ -16,7 +17,7 @@ const base = {
 describe('asCurrentFormat', () => {
     it('reads a format 1 skill as its own canonical name', () => {
         expect(asCurrentFormat(base)).toMatchObject({
-            formatVersion: 3,
+            formatVersion: 4,
             skills: [
                 {
                     name: 'PostgreSQL',
@@ -24,15 +25,17 @@ describe('asCurrentFormat', () => {
                     required: true,
                     kind: 'technology',
                     oneOf: null,
+                    family: null,
                 },
             ],
+            requirementItems: [],
         })
     })
 
-    it('leaves a format 3 document as it is', () => {
+    it('leaves a format 4 document as it is', () => {
         const current = {
             ...base,
-            formatVersion: 3,
+            formatVersion: 4,
             skills: [
                 {
                     name: 'Postgres',
@@ -40,9 +43,10 @@ describe('asCurrentFormat', () => {
                     required: true,
                     kind: 'technology',
                     oneOf: null,
+                    family: null,
                 },
             ],
-        } as Vacancy
+        } as unknown as Vacancy
         expect(asCurrentFormat(current)).toBe(current)
     })
 })
