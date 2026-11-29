@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { StandardSchemaValidationPipe, VersioningType } from '@nestjs/common'
+import { type INestApplication, StandardSchemaValidationPipe, VersioningType } from '@nestjs/common'
 import type { ConfigType } from '@nestjs/config'
 import { Reflector } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
@@ -11,6 +11,7 @@ import { HttpMetrics } from './common/metrics/http-metrics.js'
 import { Metrics } from './common/metrics/metrics.js'
 import { setupOpenApi } from './common/openapi/openapi.js'
 import { appConfig } from './config/config.js'
+import { withParserComponents } from './contracts/upstream.js'
 import { RouteBudgetInterceptor } from './request-budget.js'
 
 /** Largest request body (JSON or form) the parsers accept; larger is a 413 (service contract). */
@@ -70,6 +71,20 @@ export function configureApp(app: NestExpressApplication) {
     })
     // 10 s for every route but those with their own @RequestBudget (the master CV PDF).
     app.useGlobalInterceptors(new RouteBudgetInterceptor(app.get(Reflector), REQUEST_TIMEOUT_MS, () => timeouts.inc()))
+    configureRoutes(app)
+
+    setupOpenApi(app, {
+        title: config.service,
+        version: config.version,
+        ui: !config.production,
+        extend: withParserComponents,
+    })
+    app.enableShutdownHooks()
+    return app
+}
+
+/** `/api/v1/...` for every route but the probes: what the app serves and what its OpenAPI document says. */
+export function configureRoutes(app: INestApplication) {
     app.setGlobalPrefix('api', {
         exclude: [
             'health/live',
@@ -80,12 +95,4 @@ export function configureApp(app: NestExpressApplication) {
         type: VersioningType.URI,
         defaultVersion: '1',
     })
-
-    setupOpenApi(app, {
-        title: config.service,
-        version: config.version,
-        ui: !config.production,
-    })
-    app.enableShutdownHooks()
-    return app
 }

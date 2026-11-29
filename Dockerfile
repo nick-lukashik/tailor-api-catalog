@@ -46,6 +46,8 @@ ENV NODE_ENV=production \
     METRICS_PORT=9464
 COPY package.json ./
 COPY drizzle ./drizzle
+# The upstreams' OpenAPI snapshots: the enums the filters check, the components of this service's document.
+COPY contracts ./contracts
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 USER 10001:10001

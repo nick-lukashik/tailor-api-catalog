@@ -1,4 +1,4 @@
-import { VACANCY_FORMAT_VERSION, type Vacancy } from './vacancy-format.js'
+import { VACANCY_FORMAT_VERSION, type Vacancy } from '../contracts/upstream.js'
 
 /** A document as some format version stored it. */
 type Stored = Omit<Vacancy, 'formatVersion' | 'skills' | 'requirementItems'> & {
