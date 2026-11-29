@@ -32,6 +32,11 @@ export const accessConfig = registerAs('access', () => ({
     audience: env().TOKEN_AUDIENCE,
 }))
 
+export const parserConfig = registerAs('parser', () => ({
+    url: env().PARSER_URL.replace(/\/+$/, ''),
+    token: env().PARSER_TOKEN,
+}))
+
 export const internalConfig = registerAs('internal', () => ({
     token: env().INTERNAL_API_TOKEN,
 }))

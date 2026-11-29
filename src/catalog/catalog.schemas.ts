@@ -175,6 +175,12 @@ export const vacancyCardSchema = z
         /** Where the current version came from. */
         source: vacancyVersionRefSchema,
         quoteCheck: quoteCheckSchema,
+        /** The parse of the current version against the parser's current versions (D-175): stale when it is older. */
+        parse: z.object({
+            promptVersion: z.number().int(),
+            formatVersion: z.number().int(),
+            stale: z.boolean(),
+        }),
         applyForm: catalogApplyFormSchema.nullable(),
         /** Every version, newest first, without the documents. */
         versions: z.array(vacancyVersionRefSchema),

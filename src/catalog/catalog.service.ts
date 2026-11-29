@@ -11,6 +11,7 @@ import { asCurrentFormat } from '../vacancy/upgrade.js'
 import { vacancyClosedV1, vacancyUpsertedV1 } from './catalog.events.js'
 import { CatalogRepository } from './catalog.repository.js'
 import type { VacancyCard, VacancyFilters, VacancyListQuery, VacancySummary } from './catalog.schemas.js'
+import { ParserClient, parseStale } from './parser.client.js'
 import { toSummary } from './summary.js'
 
 const cursor = cursorCodec(
@@ -37,6 +38,7 @@ export class CatalogService {
         @Inject(DB) private readonly db: Db,
         private readonly repository: CatalogRepository,
         private readonly relay: OutboxRelay,
+        private readonly parser: ParserClient,
     ) {}
 
     async list(query: VacancyListQuery) {
@@ -62,11 +64,12 @@ export class CatalogService {
     async card(id: string): Promise<VacancyCard> {
         const row = await this.repository.find(id)
         if (!row) throw notFound('Vacancy')
-        const [current, versions, form, linked] = await Promise.all([
+        const [current, versions, form, linked, parser] = await Promise.all([
             this.repository.findVersion(id, row.version),
             this.repository.versionsOf(id),
             this.repository.applyFormOf(id),
             this.repository.linkedTo(row),
+            this.parser.versions(),
         ])
         if (!current) throw new Error(`vacancy ${id} has no version ${row.version}`)
         return {
@@ -74,6 +77,11 @@ export class CatalogService {
             document: asCurrentFormat(current.document),
             source: toVersionRef(current),
             quoteCheck: current.quoteCheck,
+            parse: {
+                promptVersion: current.promptVersion,
+                formatVersion: current.formatVersion,
+                stale: parseStale(current, parser),
+            },
             applyForm: form
                 ? {
                       source: form.source as ApplyFormSource,

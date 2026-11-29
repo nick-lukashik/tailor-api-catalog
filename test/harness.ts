@@ -14,6 +14,7 @@ import { env } from '../src/config/env.js'
 import type { Db } from '../src/db/types.js'
 import { connectBus } from './bus.js'
 import { AUDIENCE, ISSUER, startIdentity } from './identity.js'
+import { PARSER_TEST_TOKEN, startParser } from './parser.js'
 
 /** The person every test acts as unless it says otherwise. */
 export const OWNER = '019a5f00-0000-7000-8000-00000000a001'
@@ -33,6 +34,7 @@ export type TestApp = Awaited<ReturnType<typeof startApp>>
  */
 export async function startApp(overrides: Record<string, string | undefined> = {}) {
     const identity = await startIdentity()
+    const parser = await startParser()
     const bus = await connectBus(inject('rabbitmqUrl'))
     await bus.purge([
         vacancyParsedQueue.name,
@@ -50,6 +52,8 @@ export async function startApp(overrides: Record<string, string | undefined> = {
         TOKEN_ISSUER: ISSUER,
         TOKEN_AUDIENCE: AUDIENCE,
         INTERNAL_API_TOKEN: INTERNAL_TOKEN,
+        PARSER_URL: parser.url,
+        PARSER_TOKEN: PARSER_TEST_TOKEN,
     })
     for (const [name, value] of Object.entries(overrides)) {
         if (value === undefined) delete process.env[name]
@@ -92,6 +96,7 @@ export async function startApp(overrides: Record<string, string | undefined> = {
         app,
         db,
         identity,
+        parser,
         bus,
         events,
         http,
@@ -122,6 +127,7 @@ export async function startApp(overrides: Record<string, string | undefined> = {
             await app.close()
             await bus.close()
             await identity.close()
+            await parser.close()
         },
     }
 }

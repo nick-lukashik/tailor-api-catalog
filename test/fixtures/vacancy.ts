@@ -5,7 +5,7 @@ import type { Vacancy } from '../../src/contracts/upstream.js'
 /** An invented vacancy in the single format. */
 export const vacancy = (overrides: Partial<Vacancy> = {}): Vacancy => ({
     formatVersion: 4,
-    promptVersion: 2,
+    promptVersion: 4,
     kind: 'specific',
     kindReason: 'One role with concrete requirements.',
     title: 'Senior Backend Engineer',
@@ -113,6 +113,8 @@ export const parsedEvent = (
         addedBy?: string | null
         vacancy?: Partial<Vacancy>
         withForm?: boolean
+        /** The prompt version of the parse (the parser's current one is 4 in tests). */
+        prompt?: number
     } = {},
 ) => {
     const rawId = options.rawId ?? uuidv7()
@@ -132,7 +134,7 @@ export const parsedEvent = (
             },
             versions: {
                 format: 4,
-                prompt: 2,
+                prompt: options.prompt ?? 4,
                 model: 'test-model',
             },
             vacancy: vacancy(options.vacancy),

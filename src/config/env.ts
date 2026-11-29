@@ -25,6 +25,11 @@ export const envSchema = baseEnvSchema
         ID_JWKS_URL: z.url().default('http://id-api.prod.svc/.well-known/jwks.json'),
         TOKEN_ISSUER: z.url().default('https://id.nick-lukashik.com'),
         TOKEN_AUDIENCE: z.string().min(1).default('nick-lukashik'),
+        /** tailor-api-parser: its current versions (a parse older than them is stale, D-175), with its INTERNAL_API_TOKEN. */
+        PARSER_URL: z.url().default('http://tailor-api-parser.prod.svc'),
+        PARSER_TOKEN: z.string().min(32, {
+            error: 'at least 32 characters (the INTERNAL_API_TOKEN of tailor-api-parser)',
+        }),
         /** The token other services call `/api/v1/internal/*` with (tailor-api-tracker, tailor-api-generator). */
         INTERNAL_API_TOKEN: z.string().min(32, {
             error: 'at least 32 characters',

@@ -15,6 +15,7 @@ type ParserSchemas = components['schemas']
 export type Vacancy = ParserSchemas['Vacancy']
 export type ApplyForm = ParserSchemas['ApplyForm']
 export type ApplyField = ParserSchemas['ApplyField']
+export type ParserVersions = ParserSchemas['ParserVersions']
 
 type JsonSchema = {
     type?: string
